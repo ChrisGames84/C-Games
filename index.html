@@ -1,0 +1,498 @@
+```html
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#120d24" />
+  <meta name="description" content="C - Games: Hub Retrogaming 16-Bit, Aggregatore RSS, Valutazione Prezzi eBay Sold, Gestione Collezione CSV/JSON e Mini-Gioco Arcade." />
+  <title>C - Games | 16-Bit Retro Hub & Collection Manager</title>
+
+  <!-- Google Fonts: Font autentici 8/16-bit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN per layout fluido e responsive -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Manifest PWA generato dinamicamente in linea -->
+  <link id="pwa-manifest" rel="manifest" />
+
+  <style>
+    /* ==========================================================================
+       DESIGN SYSTEM 16-BIT (SNES / MEGA DRIVE PALETTE & PIXEL BORDERS)
+       ========================================================================== */
+    :root {
+      --bg-void: #0d091a;
+      --bg-panel: #191330;
+      --bg-panel-alt: #231b42;
+      --bg-input: #0a0714;
+      --border-light: #6d5ce8;
+      --border-dark: #06040d;
+      --neon-cyan: #00f5d4;
+      --neon-pink: #ff2a85;
+      --neon-yellow: #fee440;
+      --neon-green: #38b000;
+      --neon-orange: #ff9e00;
+      --text-main: #f4f1ff;
+      --text-muted: #a39bc2;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-void);
+      background-image:
+        radial-gradient(circle at 15% 20%, rgba(109, 92, 232, 0.14) 0%, transparent 45%),
+        radial-gradient(circle at 85% 80%, rgba(255, 42, 133, 0.12) 0%, transparent 45%),
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px, 24px 24px;
+      color: var(--text-main);
+      font-family: 'VT323', monospace;
+      font-size: 1.25rem;
+      line-height: 1.35;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    .font-pixel {
+      font-family: 'Press Start 2P', monospace;
+      letter-spacing: 0.04em;
+    }
+
+    .font-vt {
+      font-family: 'VT323', monospace;
+    }
+
+    /* Effetto Scanline CRT opzionale */
+    body.crt-enabled::after {
+      content: " ";
+      display: block;
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      right: 0;
+      background:
+        linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.28) 50%),
+        linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+      z-index: 9999;
+      background-size: 100% 3px, 6px 100%;
+      pointer-events: none;
+    }
+
+    /* Cornici Pixel Art 16-bit a gradini */
+    .pixel-box {
+      background-color: var(--bg-panel);
+      border: 4px solid #06040d;
+      box-shadow:
+        inset 3px 3px 0px rgba(255, 255, 255, 0.14),
+        inset -3px -3px 0px rgba(0, 0, 0, 0.55),
+        0 0 0 2px var(--border-light),
+        6px 6px 0px rgba(0, 0, 0, 0.65);
+      border-radius: 2px;
+      position: relative;
+    }
+
+    .pixel-box-alt {
+      background-color: var(--bg-panel-alt);
+      border: 3px solid #06040d;
+      box-shadow:
+        inset 2px 2px 0px rgba(255, 255, 255, 0.1),
+        inset -2px -2px 0px rgba(0, 0, 0, 0.5),
+        0 0 0 2px #43379c;
+      border-radius: 2px;
+    }
+
+    /* Pulsanti Arcade Tactile 16-bit */
+    .pixel-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.7rem;
+      padding: 0.65rem 0.95rem;
+      border: 3px solid #06040d;
+      background-color: #36297a;
+      color: #ffffff;
+      box-shadow:
+        inset 2px 2px 0px rgba(255, 255, 255, 0.28),
+        inset -3px -3px 0px rgba(0, 0, 0, 0.55),
+        3px 3px 0px #06040d;
+      cursor: pointer;
+      transition: transform 0.06s steps(2), background-color 0.1s;
+      user-select: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      text-decoration: none;
+    }
+
+    .pixel-btn:hover {
+      background-color: #4938a3;
+      color: var(--neon-yellow);
+    }
+
+    .pixel-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow:
+        inset 2px 2px 0px rgba(0, 0, 0, 0.5),
+        1px 1px 0px #06040d;
+    }
+
+    .pixel-btn-cyan {
+      background-color: #008b7a;
+      color: #ffffff;
+    }
+    .pixel-btn-cyan:hover {
+      background-color: #00b39d;
+      color: #ffffff;
+    }
+
+    .pixel-btn-pink {
+      background-color: #b8145a;
+      color: #ffffff;
+    }
+    .pixel-btn-pink:hover {
+      background-color: #e01b6f;
+      color: var(--neon-yellow);
+    }
+
+    .pixel-btn-yellow {
+      background-color: #c99a00;
+      color: #0d091a;
+    }
+    .pixel-btn-yellow:hover {
+      background-color: #f0b800;
+      color: #0d091a;
+    }
+
+    .pixel-btn-green {
+      background-color: #267800;
+      color: #ffffff;
+    }
+    .pixel-btn-green:hover {
+      background-color: #33a100;
+      color: #ffffff;
+    }
+
+    /* Tab di navigazione console */
+    .tab-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.65rem;
+      padding: 0.75rem 0.85rem;
+      background-color: #16102b;
+      color: var(--text-muted);
+      border: 3px solid #06040d;
+      box-shadow: inset 2px 2px 0px rgba(255,255,255,0.08), 3px 3px 0px #06040d;
+      cursor: pointer;
+      transition: all 0.08s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+    }
+
+    .tab-btn:hover {
+      color: var(--neon-cyan);
+      background-color: #211840;
+    }
+
+    .tab-btn.active {
+      background-color: var(--neon-pink);
+      color: #ffffff;
+      box-shadow:
+        inset 2px 2px 0px rgba(255,255,255,0.35),
+        inset -2px -2px 0px rgba(0,0,0,0.45),
+        0 0 14px rgba(255, 42, 133, 0.55),
+        3px 3px 0px #06040d;
+      transform: translateY(-2px);
+    }
+
+    /* Input & Select 16-bit */
+    .pixel-input, .pixel-select {
+      background-color: var(--bg-input);
+      color: var(--neon-cyan);
+      border: 3px solid #06040d;
+      box-shadow: inset 3px 3px 0px rgba(0, 0, 0, 0.8), 0 0 0 2px #43379c;
+      font-family: 'VT323', monospace;
+      font-size: 1.3rem;
+      padding: 0.45rem 0.75rem;
+      width: 100%;
+      outline: none;
+    }
+
+    .pixel-input:focus, .pixel-select:focus {
+      box-shadow: inset 3px 3px 0px rgba(0, 0, 0, 0.8), 0 0 0 2px var(--neon-cyan);
+    }
+
+    .pixel-input::placeholder {
+      color: #5d5482;
+    }
+
+    /* Badge Condizione Gioco */
+    .badge-loose {
+      background-color: #2d4263;
+      color: #8ce0ff;
+      border: 2px solid #06040d;
+    }
+    .badge-cib {
+      background-color: #1f5c3a;
+      color: #7affb2;
+      border: 2px solid #06040d;
+    }
+    .badge-sealed {
+      background-color: #6b4c00;
+      color: #ffe66d;
+      border: 2px solid #06040d;
+    }
+
+    /* Animazione lampeggio "INSERT COIN" */
+    @keyframes blink-step {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0.2; }
+    }
+    .animate-blink {
+      animation: blink-step 1.2s infinite;
+    }
+
+    /* Canvas Arcade responsivo */
+    #arcade-canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      background-color: #070510;
+      border: 4px solid #06040d;
+      box-shadow: 0 0 0 3px var(--neon-cyan), 0 0 24px rgba(0, 245, 212, 0.25);
+      width: 100%;
+      max-width: 640px;
+      height: auto;
+      aspect-ratio: 4 / 3;
+      display: block;
+      margin: 0 auto;
+      touch-action: none;
+    }
+
+    /* Custom Scrollbar 16-bit */
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0d091a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #43379c;
+      border: 2px solid #06040d;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--neon-pink);
+    }
+  </style>
+</head>
+<body class="crt-enabled">
+
+  <!-- TOAST NOTIFICATION SYSTEM (Sostituisce alert/confirm) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- MODALE DI CONFERMA PERSONALIZZATO -->
+  <div id="confirm-modal" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-4">
+    <div class="pixel-box max-w-md w-full p-5 text-center">
+      <div class="font-pixel text-xs text-[#fee440] mb-3">! ATTENZIONE GIOCATORE 1 !</div>
+      <p id="confirm-message" class="text-xl mb-5 text-white">Sei sicuro di voler procedere?</p>
+      <div class="flex justify-center gap-3">
+        <button id="confirm-yes" class="pixel-btn pixel-btn-pink">CONFERMA</button>
+        <button id="confirm-no" class="pixel-btn">ANNULLA</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE INFO & DEPLOY GITHUB -->
+  <div id="github-modal" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="pixel-box max-w-2xl w-full p-5 sm:p-6 my-auto">
+      <div class="flex items-center justify-between border-b-2 border-[#43379c] pb-3 mb-4">
+        <h2 class="font-pixel text-xs sm:text-sm text-[#00f5d4]">DEPLOY SU GITHUB & PWA</h2>
+        <button onclick="toggleGithubModal(false)" class="pixel-btn pixel-btn-pink !py-1.5 !px-2.5">X</button>
+      </div>
+      <div class="space-y-3 text-lg text-[#e0dbff]">
+        <p><span class="text-[#fee440] font-bold">C - Games</span> è progettata come applicazione <span class="text-[#00f5d4]">Single-File HTML</span> autonoma con supporto PWA (installabile su smartphone e desktop) e funzionamento offline.</p>
+        <div class="pixel-box-alt p-3 space-y-2">
+          <div class="font-pixel text-[11px] text-[#ff2a85]">COME PUBBLICARE SU GITHUB PAGES:</div>
+          <ol class="list-decimal list-inside space-y-1 text-lg">
+            <li>Crea un nuovo repository pubblico su GitHub (es. <code class="text-[#00f5d4]">c-games-retro-hub</code>).</li>
+            <li>Carica questo file rinominandolo esattamente <code class="text-[#fee440]">index.html</code> nella root del repository.</li>
+            <li>Vai su <span class="text-white font-bold">Settings &rarr; Pages</span> nel tuo repository GitHub.</li>
+            <li>In <span class="text-white font-bold">Branch</span> seleziona <code class="text-[#00f5d4]">main</code> e cartella <code class="text-[#00f5d4]">/(root)</code>, poi clicca <span class="text-white font-bold">Save</span>.</li>
+            <li>Dopo circa 60 secondi l'app sarà online al tuo link <code class="text-[#fee440]">https://tuo-username.github.io/c-games-retro-hub/</code>!</li>
+          </ol>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <button onclick="downloadSelfHtml()" class="pixel-btn pixel-btn-cyan">
+            <span>&#128190;</span> SCARICA INDEX.HTML
+          </button>
+          <button id="pwa-install-btn" onclick="installPWA()" class="pixel-btn pixel-btn-yellow hidden">
+            <span>&#128241;</span> INSTALLA APP (PWA)
+          </button>
+          <button onclick="toggleGithubModal(false)" class="pixel-btn">CHIUDI</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENITORE PRINCIPALE -->
+  <div class="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
+
+    <!-- HEADER CONSOLE 16-BIT -->
+    <header class="pixel-box p-4 sm:p-5 mb-5">
+      <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+        <!-- Logo & Titolo Pixel -->
+        <div class="flex items-center gap-3 sm:gap-4 text-center md:text-left">
+          <!-- Cartuccia SVG Pixel Art inline -->
+          <div class="shrink-0 bg-[#0d091a] p-2 border-2 border-[#00f5d4] shadow-[3px_3px_0_#000]">
+            <svg width="44" height="44" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="2" y="1" width="12" height="14" fill="#6d5ce8"/>
+              <rect x="3" y="1" width="10" height="1" fill="#9d91ff"/>
+              <rect x="4" y="3" width="8" height="6" fill="#0d091a"/>
+              <rect x="5" y="4" width="6" height="4" fill="#ff2a85"/>
+              <rect x="6" y="5" width="4" height="2" fill="#fee440"/>
+              <rect x="4" y="11" width="8" height="3" fill="#231b42"/>
+              <rect x="5" y="14" width="1" height="1" fill="#00f5d4"/>
+              <rect x="7" y="14" width="2" height="1" fill="#00f5d4"/>
+              <rect x="10" y="14" width="1" height="1" fill="#00f5d4"/>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center justify-center md:justify-start gap-2">
+              <h1 class="font-pixel text-xl sm:text-2xl md:text-3xl text-[#fee440] drop-shadow-[3px_3px_0_#ff2a85]">
+                C - GAMES
+              </h1>
+              <span class="font-pixel text-[9px] bg-[#ff2a85] text-white px-1.5 py-0.5 border border-black">16-BIT</span>
+            </div>
+            <p class="text-lg sm:text-xl text-[#00f5d4] mt-0.5">
+              RETRO GAMING HUB &bull; EBAY PRICE TRACKER &bull; COLLECTION &amp; ARCADE
+            </p>
+          </div>
+        </div>
+
+        <!-- Controlli Rapidi Console (Audio, CRT, GitHub/PWA) -->
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <button id="btn-sound-toggle" onclick="toggleSound()" class="pixel-btn !py-2 !px-3" title="Attiva/Disattiva Audio Chiptune">
+            <span id="sound-icon">&#128266;</span> <span id="sound-label">SFX ON</span>
+          </button>
+          <button id="btn-crt-toggle" onclick="toggleCRT()" class="pixel-btn !py-2 !px-3" title="Effetto Scanline CRT">
+            <span>&#128250;</span> <span id="crt-label">CRT ON</span>
+          </button>
+          <button onclick="toggleGithubModal(true)" class="pixel-btn pixel-btn-cyan !py-2 !px-3" title="Istruzioni GitHub Pages e PWA">
+            <span>&#128640;</span> GITHUB / PWA
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra di stato stile HUD Arcade -->
+      <div class="mt-4 pt-3 border-t-2 border-[#2d2357] flex flex-wrap items-center justify-between gap-2 text-base sm:text-lg text-[#a39bc2]">
+        <div class="flex items-center gap-3">
+          <span class="text-[#38b000]">&#9679; SYSTEM READY</span>
+          <span id="net-status" class="text-[#00f5d4]">ONLINE MODE</span>
+        </div>
+        <div class="font-pixel text-[10px] text-[#fee440] animate-blink">
+          PRESS START OR SELECT CARTRIDGE TAB
+        </div>
+        <div id="hud-quick-stats" class="text-white">
+          GIOCHI: <span class="text-[#00f5d4] font-bold">0</span> | VALORE: <span class="text-[#fee440] font-bold">&euro;0.00</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- BARRA DI NAVIGAZIONE ARCADE (4 TAB PRINCIPALI) -->
+    <nav class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 mb-6" aria-label="Menu principale">
+      <button class="tab-btn active" data-tab="news" onclick="switchTab('news')">
+        <span>&#128240;</span> 1. NOTIZIE RSS
+      </button>
+      <button class="tab-btn" data-tab="prices" onclick="switchTab('prices')">
+        <span>&#128176;</span> 2. PREZZI EBAY
+      </button>
+      <button class="tab-btn" data-tab="collection" onclick="switchTab('collection')">
+        <span>&#128190;</span> 3. COLLEZIONE
+      </button>
+      <button class="tab-btn" data-tab="arcade" onclick="switchTab('arcade')">
+        <span>&#128377;</span> 4. MINI-GIOCO
+      </button>
+    </nav>
+
+    <!-- ========================================================================
+         SEZIONE 1: AGGREGATORE NOTIZIE RSS LIVE
+         ======================================================================== -->
+    <section id="tab-news" class="tab-section space-y-5">
+      <div class="pixel-box p-4 sm:p-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="font-pixel text-sm sm:text-base text-[#00f5d4]">NOTIZIE RETROGAMING LIVE (RSS)</h2>
+            <p class="text-lg text-[#a39bc2]">Ultime news dal mondo 8/16-bit, homebrew, restauri e aste storiche.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="fetchRssFeed(true)" class="pixel-btn pixel-btn-cyan">
+              <span>&#128260;</span> AGGIORNA FEED
+            </button>
+          </div>
+        </div>
+
+        <!-- Selettore Fonte RSS + Aggiunta Feed Personalizzato + Filtro Ricerca -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mb-4">
+          <div class="md:col-span-5">
+            <label for="rss-source-select" class="block text-base text-[#fee440] mb-1">FONTE FEED RSS:</label>
+            <select id="rss-source-select" onchange="fetchRssFeed(false)" class="pixel-select">
+              <option value="https://www.timeextension.com/feeds/latest">Time Extension (Retro Gaming)</option>
+              <option value="https://retrododo.com/feed/">Retro Dodo (Console & Handhelds)</option>
+              <option value="https://www.nintendolife.com/feeds/retro">Nintendo Life - Retro</option>
+              <option value="https://www.indieretronews.com/feeds/posts/default?alt=rss">Indie Retro News (Homebrew)</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-4">
+            <label for="rss-search-input" class="block text-base text-[#fee440] mb-1">FILTRA NOTIZIE:</label>
+            <input type="text" id="rss-search-input" oninput="renderNewsList()" placeholder="Cerca SNES, Sega, Mario, Amiga..." class="pixel-input" />
+          </div>
+
+          <div class="md:col-span-3 flex items-end">
+            <button onclick="toggleCustomRssBox()" class="pixel-btn w-full">
+              <span>&#10133;</span> AGGIUNGI RSS
+            </button>
+          </div>
+        </div>
+
+        <!-- Box nascosto per aggiungere URL RSS personalizzato -->
+        <div id="custom-rss-box" class="hidden pixel-box-alt p-3 mb-4">
+          <div class="font-pixel text-[10px] text-[#fee440] mb-2">AGGIUNGI FEED RSS PERSONALIZZATO</div>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <input type="text" id="custom-rss-name" placeholder="Nome sito (es. RetroCollect)" class="pixel-input sm:col-span-4" />
+            <input type="url" id="custom-rss-url" placeholder="https://esempio.com/feed/" class="pixel-input sm:col-span-6" />
+            <button onclick="addCustomRssFeed()" class="pixel-btn pixel-btn-green sm:col-span-2">SALVA</button>
+          </div>
+        </div>
+
+        <!-- Stato caricamento RSS -->
+        <div id="rss-status-bar" class="text-base text-[#00f5d4] mb-3 flex items-center justify-between">
+          <span id="rss-status-text">Pronto per la sincronizzazione feed...</span>
+          <span id="rss-count-badge" class="bg-[#0d091a] px-2 py-0.5 border border-[#43379c] text-[#fee440]">0 ARTICOLI</span>
+        </div>
+
+        <!-- Griglia Notizie -->
+        <div id="news-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Popolato via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         SEZIONE 2: VALUTAZIONE PREZZI (EBAY VENDUTI / SOLD LISTINGS)
+         ======================================================================== -->
+    <section id="tab-prices" class="tab-section hidden space-y-5">
+      <div class="pixel-box p-4 sm:p-5">
+        <div class="mb-4">
+          <h2 class="font-pixel text-sm sm:text-base text-[#fee440]">VALUTAZIONE PREZZI REALI (EBAY SOLD)</h2>
+          <p class="text-lg text-[#a39bc2]">
+            Genera ricerche dirette sugli <span class="text-[#00f5d4]">oggetti realmente venduti su eBay</span> e calcola la medi
